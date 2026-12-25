@@ -18,7 +18,13 @@
 .row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .row>div{flex:1}
 .row small{display:block;font-size:15px;color:var(--dim)}
-.row img{width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none}
+/* Từ mới: hình lớn bên trái, chữ và nút Nghe bên phải. */
+.tu{display:grid;grid-template-columns:clamp(124px,34%,216px) 1fr;gap:clamp(14px,3.5vw,28px);align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+.tu.tron{grid-template-columns:1fr}
+.tu img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.tu p{margin:2px 0}.tu .w{font-size:clamp(22px,5.5vw,28px);font-weight:800;line-height:1.2;margin:0}
+.tu .n{font-size:18px;font-weight:600}.tu button{margin-top:10px}
+.lt{margin-top:16px}.lt ul{margin:0}
 .gh{display:block;width:100%;max-width:460px;height:auto;border-radius:8px;margin:12px 0}
 .ex{padding:20px 0;border-bottom:1px solid var(--line)}
 .q{font-weight:600;font-size:17px;margin:0 0 10px;white-space:pre-line}
@@ -87,9 +93,16 @@ const nhap=()=>{try{return JSON.parse(nhoMay(KEY()))}catch{return null}};
 const tron=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const GHICHU=TRONGAPP?`<p class="note"><b>Micro thường không chạy khi mở link trong Zalo hay Messenger.</b> Em bấm dấu ba chấm rồi chọn mở bằng Chrome hoặc Safari.</p>`:"";
 
-const anhTu=i=>{const h=(hinh["t"+i]||{}).h;return h?`<img src="${h}" alt="">`:""};
+// Loại từ: chữ viết tắt trong bài học → tên và giải thích ngắn.
+const LOAI={n:["danh từ","chỉ người, vật, nơi chốn, thời gian"],v:["động từ","chỉ hành động hoặc trạng thái"],adj:["tính từ","tả người hoặc vật như thế nào"],adv:["trạng từ","nói rõ khi nào, ở đâu, thường hay không, như thế nào"],prep:["giới từ","đứng trước danh từ, thường nói về nơi chốn, thời gian, nguồn gốc"],det:["từ hạn định","đứng trước danh từ, nói rõ cái nào hoặc bao nhiêu"],pron:["đại từ","dùng thay cho danh từ"],conj:["liên từ","nối hai từ hoặc hai câu"],num:["số từ","chỉ số"],"phr v":["cụm động từ","động từ đi với một từ nhỏ như up, back và có nghĩa riêng"],phr:["cụm từ","nhiều từ đi với nhau, nên học cả cụm"],excl:["thán từ","từ nói thêm để lịch sự hoặc tỏ cảm xúc"]};
+const loai=l=>LOAI[l]?`${LOAI[l][0]} (${l})`:"";
+const tachIpa=s=>{const [ipa,l]=String(s||"").split("|");return [ipa,loai(l)]};
+const tuMoi=ds=>ds.map(([w,vi,ex,l],i)=>{
+  const h=hinh["t"+i]||{},phu=[`<span lang="en">${esc(tachIpa(h.ipa)[0])}</span>`,esc(loai(l))].filter(x=>x&&!x.includes("></")).join(" · ");
+  return `<div class="tu${h.h?"":" tron"}">${h.h?`<img src="${h.h}" alt="">`:""}<div><p class="w" lang="en">${esc(w)}</p>${phu?`<p class="note">${phu}</p>`:""}<p class="n">${esc(vi)}</p><p lang="en">${esc(ex)}</p>${loa("t"+i)}</div></div>`}).join("");
+const giaiLoai=ds=>{const l=Object.keys(LOAI).filter(k=>ds.some(t=>t[3]===k));return l.length?`<details class="lt"><summary>Loại từ nghĩa là gì?</summary><ul class="y">${l.map(k=>`<li><b>${loai(k)}</b>: ${LOAI[k][1]}. Ví dụ: <span lang="en">${esc(ds.find(t=>t[3]===k)[0])}</span>.</li>`).join("")}</ul></details>`:""};
 const lyThuyet=b=>`<h2>Hôm nay học</h2><p>${esc(b.muc)}</p>${b.giai.map(([h,t,vd],i)=>{const g=b.hg&&b.hg[i]&&hinh[b.hg[i]];return `<h3>${esc(h)}</h3><p>${esc(t)}</p>${g?`<img class="gh" src="${g}" alt="Hình minh họa: ${esc(h)}">`:""}<ul class="vd">${vd.map(([en,vi])=>`<li><b lang="en">${esc(en)}</b><br>${esc(vi)}</li>`).join("")}</ul>`}).join("")}
-<h2>Từ mới</h2><p class="note">Bấm Nghe, đọc to theo 2 lần mỗi từ. Ngày mai các từ này sẽ có trong thẻ ôn.</p>${b.tu.map(([w,vi,ex],i)=>`<div class="row">${anhTu(i)}<div><b lang="en">${esc(w)}</b> · ${esc(vi)}<small lang="en">${esc(ex)}</small></div>${loa("t"+i)}</div>`).join("")}`;
+<h2>Từ mới</h2><p class="note">Bấm Nghe, đọc to theo 2 lần mỗi từ. Ngày mai các từ này sẽ có trong thẻ ôn.</p>${tuMoi(b.tu)}${giaiLoai(b.tu)}`;
 
 // c là câu đã che đáp án. Dùng chung cho bài học và phần ôn.
 const cau=(c,i,so)=>{
@@ -298,7 +311,7 @@ const moOn=async(cho,tuDo)=>{
       };
       $("lat").onclick=()=>{
         dungNghe&&dungNghe();
-        o.innerHTML=`<div class="the">${t.h?`<img src="${t.h}" alt="">`:""}<div class="sau"><p class="w" lang="en">${esc(t.w)}</p><p class="note"><span lang="en">${esc(t.ipa||"")}</span> · ${esc(t.vi)}</p>${t.ex?`<p lang="en"><b>${esc(t.ex)}</b></p>`:""}
+        o.innerHTML=`<div class="the">${t.h?`<img src="${t.h}" alt="">`:""}<div class="sau"><p class="w" lang="en">${esc(t.w)}</p><p class="note"><span lang="en">${esc(tachIpa(t.ipa)[0])}</span> · ${tachIpa(t.ipa)[1]?tachIpa(t.ipa)[1]+" · ":""}${esc(t.vi)}</p>${t.ex?`<p lang="en"><b>${esc(t.ex)}</b></p>`:""}
 <div class="nut">${loa("w:"+t.w,"Nghe từ")}${t.t?loa("t:"+t.w,"Nghe cả câu"):""}${SR&&t.ex?`<button type="button" class="alt" id="noi">Nói cả câu</button>`:""}</div><div class="nghe" id="ra" role="status"></div>
 <p class="note">Lúc nãy em có nhớ ra từ này không?</p><p class="nut hai"><button type="button" class="alt" id="quen">Chưa nhớ</button><button type="button" id="nhoRa">Nhớ</button></p></div></div>`;
         phatAm("w:"+t.w);
