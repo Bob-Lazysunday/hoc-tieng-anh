@@ -409,7 +409,7 @@ ${o.diem.map(([t,d,s])=>`<div class="kn"><span>${esc(t)}</span><div class="t"><i
 ${co(tot)?`<h3>Em làm tốt</h3>${dong(tot)}`:""}${co(can)?`<h3>Em có thể cải thiện</h3>${dong(can)}`:""}
 ${b.map(x=>`${nhieu?`<h3 class="tb">Ngày ${x.n}: ${esc(x.ten)}</h3><p>${x.dung}/${x.tong} câu đúng${x.dung===x.tong?". Em làm đúng hết phần bài tập":""}.</p>`:""}
 ${co(x.sua)?`<${H}>Sửa bài viết</${H}>${dsSua(x.sua)}`:x.cho?`<p class="note">Bài viết đang chờ sửa. Khi sửa xong, em sẽ thấy ở đây.</p>`:""}
-${co(x.sai)?`<${H}>Câu cần xem lại</${H}><ul class="vd">${x.sai.slice(0,toi).map(s=>`<li><b>${esc(s.cau)}</b><br>${s.em==null?"Em chưa trả lời.":`Em trả lời: <span lang="en">${esc(s.em)}</span>.`} Đáp án: <b lang="en">${esc(s.dung)}</b><br>${esc(s.vi)}${s.loi?`<br><span class="note">Lời đọc: <span lang="en">${esc(s.loi)}</span></span>`:""}</li>`).join("")}</ul>${x.sai.length>toi?`<p class="note">Còn ${x.sai.length-toi} câu nữa, em bấm Xem lại ở mục Bài đã làm.</p>`:""}`:""}`).join("")}`;
+${co(x.sai)?`<${H}>Câu cần xem lại</${H}><ul class="vd">${x.sai.slice(0,toi).map(s=>`<li><b>${esc(s.cau)}</b><br>${s.em==null?"Em chưa trả lời.":`Em trả lời: <span lang="en">${esc(s.em)}</span>${/[.!?]\s*$/.test(s.em)?"":"."}`} Đáp án: <b lang="en">${esc(s.dung)}</b><br>${esc(s.vi)}${s.loi?`<br><span class="note">Lời đọc: <span lang="en">${esc(s.loi)}</span></span>`:""}</li>`).join("")}</ul>${x.sai.length>toi?`<p class="note">Còn ${x.sai.length-toi} câu nữa, em bấm Xem lại ở mục Bài đã làm.</p>`:""}`:""}`).join("")}`;
 };
 const khoTu=tu=>{
   if(!tu.length)return "";
