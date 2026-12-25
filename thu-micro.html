@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thử micro</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="chung.css">
+</head>
+<body data-trang="thu">
+<header><div><h1>Thử micro</h1><p>Làm 2 bước, khoảng 1 phút. Xong thì chụp màn hình phần Kết quả gửi lại.</p></div></header>
+<main>
+<p id="app" class="bad" hidden>Em đang mở link bên trong Zalo hoặc Messenger. Bấm dấu ba chấm, chọn mở bằng Chrome hoặc Safari rồi thử lại nhé.</p>
+<h2>Bước 1. Thu và nghe lại</h2>
+<p>Bấm nút, cho phép micro, nói vài từ rồi bấm dừng.</p>
+<p class="nut"><button type="button" id="thu">Bắt đầu thu</button><button type="button" class="alt" id="lai" hidden>Nghe lại</button></p>
+<p id="k1" role="status"></p>
+<h2>Bước 2. Máy nghe em nói</h2>
+<p>Bấm nút rồi đọc to câu này: <b lang="en">I have breakfast at home.</b></p>
+<p><button type="button" id="noi">Nói câu này</button></p>
+<div class="nghe" id="k2" role="status"></div>
+<h2>Kết quả</h2>
+<ul class="y"><li id="r1">Thu và nghe lại: chưa thử</li><li id="r2">Máy nghe em nói: chưa thử</li><li id="r3"></li></ul>
+</main>
+<script src="chung.js"></script>
+<script>
+{
+$("app").hidden=!TRONGAPP;
+$("r3").textContent="Máy: "+(/iPhone|iPad/.test(navigator.userAgent)?"iPhone hoặc iPad":/Android/.test(navigator.userAgent)?"Android":"máy tính")+", "+(TRONGAPP?"mở trong ứng dụng khác":/CriOS|Chrome/.test(navigator.userAgent)?"Chrome":/Safari/.test(navigator.userAgent)?"Safari":"trình duyệt khác");
+const kq=(i,t)=>$("r"+i).textContent=["","Thu và nghe lại: ","Máy nghe em nói: "][i]+t;
+if(!COGHI){$("thu").disabled=true;kq(1,"máy không hỗ trợ")}
+if(!SR){$("noi").disabled=true;kq(2,"trình duyệt không hỗ trợ")}
+let src="";
+$("thu").onclick=async()=>{
+  if(may){dungThu();return}
+  if(dungNghe)return;
+  $("k1").textContent="";$("thu").disabled=true;
+  try{
+    await batThu(s=>{src=s;$("thu").textContent="Thu lại";$("thu").classList.remove("thu");$("lai").hidden=!s;kq(1,s?"được":"không có tiếng");if(s)phat(s);$("k1").textContent=s?"Nếu nghe được giọng mình là ổn.":"Không thu được tiếng nào."},8000);
+    $("thu").textContent="Bấm để dừng";$("thu").classList.add("thu");
+  }catch(e){$("k1").textContent=LOINGHE.quyen;kq(1,"chưa được, "+e.name)}
+  $("thu").disabled=false;
+};
+$("lai").onclick=()=>phat(src);
+$("noi").onclick=async()=>{
+  if(may)return;
+  const k=await noiThu($("noi"),$("k2"),"I have breakfast at home.");
+  if(k)kq(2,k.loi?"chưa được, lỗi "+k.loi:`được, nghe ra ${k.d}/${k.t} từ`);
+};
+}
+</script>
+</body>
+</html>

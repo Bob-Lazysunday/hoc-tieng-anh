@@ -1,0 +1,35 @@
+:root{color-scheme:only light;--bg:#f8f4e9;--o:#fffcf4;--ink:#2b3350;--dim:#5b6076;--line:#d8d0bb;--dau:#dce7ee;--blue:#3a5f9e;--bar:#3a5f9e;--pick:#eae9df;--red:#a92f3d;--ok:#1d6b48}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro","Segoe UI",sans-serif;overflow-x:clip}
+header{background:var(--dau);padding:32px 16px}
+header>div,main,footer{max-width:760px;margin:auto}
+h1{margin:0 0 8px;font-size:clamp(28px,7vw,42px);line-height:1.14;font-weight:800}
+header p{margin:4px 0}
+main{padding:0 16px 64px}
+h2{margin:44px 0 6px;font-size:25px;line-height:1.2}
+h3{margin:22px 0 4px;font-size:18px}
+h4{margin:14px 0 4px;font-size:16px}
+p{margin:8px 0;max-width:68ch}
+.note,footer{color:var(--dim)}
+footer{padding:20px 16px 40px;font-size:14px;border-top:1px solid var(--line)}
+a{color:var(--blue)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+button.alt{background:var(--o);color:var(--ink);border-color:var(--line)}
+button.thu{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.good{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
+.big{font-size:44px;font-weight:800;line-height:1.1;margin:28px 0 4px}
+.nut{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+blockquote{margin:12px 0 0;padding:16px;background:var(--pick);border-radius:8px;white-space:pre-line}
+.vd{margin:8px 0;padding:0;list-style:none}
+.vd li{padding:8px 12px;background:var(--pick);border-radius:8px;margin-bottom:6px}
+.y{margin:8px 0;padding-left:20px}.y li{margin-bottom:6px}
+.t{height:12px;background:var(--pick);border-radius:0 4px 4px 0}
+.t i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+/* Kết quả nói: từ nghe ra và chưa nghe ra khác nhau cả màu lẫn nét gạch. */
+.nghe{min-height:1.6em}
+.nghe b{font-size:19px;margin-right:.35em;display:inline-block}
+.nghe .r{color:var(--ok)}
+.nghe .k{color:var(--red);text-decoration:underline dashed 2px;text-underline-offset:5px}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Tiến độ tiếng Anh</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:only light;--bg:#f8f4e9;--o:#fffcf4;--ink:#2b3350;--dim:#5b6076;--line:#d8d0bb;--dau:#dce7ee;--blue:#3a5f9e;--bar:#3a5f9e;--pick:#eae9df;--red:#a92f3d;--ok:#1d6b48}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro","Segoe UI",sans-serif}
+header{color:var(--ink);background:var(--dau);padding:32px 16px}
+header>div,main{max-width:1140px;margin:auto}
+h1{margin:0;font-size:clamp(30px,6vw,42px);line-height:1.12;font-weight:800}
+header p{margin:6px 0 0}
+main{padding:0 16px 80px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 56px}
+h2{margin:36px 0 0;font-size:30px;line-height:1.2}
+h3{margin:32px 0 8px;font-size:18px}
+p{margin:6px 0;max-width:68ch}
+.note{color:var(--dim);font-size:15px}
+.tt{font-weight:600;font-size:18px}
+.good{color:var(--ok)}.bad{color:var(--red)}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 0}
+dt{color:var(--dim);font-size:14px;line-height:1.35}
+dd{margin:0;font-size:28px;font-weight:800;line-height:1.2}
+dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.r{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 6.8em;gap:10px;align-items:center;min-height:34px;font-size:15px}
+.r>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r>span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.t{height:12px;background:var(--pick);border-radius:0 4px 4px 0}
+.t i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+ul{margin:8px 0;padding-left:20px}
+blockquote{margin:8px 0;padding:14px;background:var(--pick);border-radius:8px;white-space:pre-line}
+.sua{list-style:none;padding:0}.sua li{padding:8px 0;border-bottom:1px solid var(--line)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+</style>
+</head>
+<body data-trang="bob">
+<header><div><h1>Tiến độ tiếng Anh</h1><p id="sub" role="status">Đang tải…</p></div></header>
+<main id="view"></main>
+<script src="chung.js"></script>
+<script>
+{
+const ngay=s=>`${s.slice(8,10)}/${s.slice(5,7)}`;
+const cach=(a,b)=>Math.round((Date.parse(b.slice(0,10))-Date.parse(a.slice(0,10)))/864e5);
+const pt=(d,t)=>t?Math.round(d/t*100):0;
+const hang=(ten,d,t,tip)=>`<div class="r" title="${esc(tip||"")}"><span>${esc(ten)}</span><div class="t"><i style="width:${pt(d,t)}%"></i></div><span>${d}/${t} · ${pt(d,t)}%</span></div>`;
+const KN=[["nghe","Nghe"],["doc","Đọc"],["np","Ngữ pháp, từ vựng"],["cau","Xếp và viết câu"]];
+const trangThai=(b,gio)=>{
+  if(!b.han)return ["","Chưa mở bài nào."];
+  if(b.nay)return ["good",`Hôm nay đã nộp ${b.nay} bài.`];
+  if(!b.con)return ["bad","Đã làm hết bài hiện có, cần soạn bài mới."];
+  if(gio<=b.han)return ["",`Chưa nộp. Hạn 21:00 ngày ${ngay(b.han)}.`];
+  const tre=cach(b.han,gio)+1;
+  return ["bad",tre>1?`Đã ${tre} ngày chưa nộp bài.`:"Đã quá hạn hôm nay, chưa nộp."];
+};
+const phan=(b,gio)=>{
+  const x=b.xong,[mau,chu]=trangThai(b,gio);
+  let h=`<h2>${esc(b.ten)}</h2><p class="tt ${mau}">${chu}</p>`;
+  if(!x.length)return h+`<p class="note">Kết quả sẽ hiện ở đây sau bài đầu tiên.</p>`;
+  const gan=x.slice(-7),d=gan.reduce((s,a)=>s+a.dung,0),t=gan.reduce((s,a)=>s+a.tong,0);
+  h+=`<dl><div><dt>bài đã xong</dt><dd>${x.length}</dd></div><div><dt>nộp đúng hạn</dt><dd>${x.filter(a=>!a.tre).length}/${x.length}</dd></div><div><dt>đúng trong ${gan.length} bài gần nhất</dt><dd>${pt(d,t)}%</dd></div></dl>`;
+  h+=`<h3>Điểm từng bài</h3>${x.slice(-14).map(a=>hang(`${a.n}. ${a.ten}`,a.dung,a.tong,`${a.ten}. Nộp ${a.luc}${a.tre?", trễ hạn":""}, làm ${a.phut} phút`)).join("")}`;
+  const kn=KN.map(([k,ten])=>[ten,...gan.reduce((s,a)=>{const v=(a.kn||{})[k];return v?[s[0]+v[0],s[1]+v[1]]:s},[0,0])]).filter(k=>k[2]);
+  h+=`<h3>Từng kỹ năng, ${gan.length} bài gần nhất</h3>${kn.map(k=>hang(...k)).join("")}`;
+  const u=b.tu,ns=[...gan,...b.on].reduce((s,a)=>a.ns?[s[0]+a.ns[0],s[1]+a.ns[1]]:s,[0,0]);
+  h+=`<h3>Từ vựng</h3><p>${b.onNay?"Hôm nay đã ôn.":b.on.length?`Ôn gần nhất: ngày ${ngay(b.on[b.on.length-1].ngay)}.`:"Chưa có buổi ôn nào."} Từ nhớ chắc là từ đã nhớ đúng 3 lần ôn liên tiếp.</p>${u.tong?hang("Nhớ chắc",u.chac,u.tong,"Số từ nhớ chắc trên tổng số từ đã học"):""}`;
+  if(u.quen.length)h+=`<p>Hay quên: ${u.quen.map(([w,vi,s])=>`<b lang="en">${esc(w)}</b> (${esc(vi)}, ${s} lần)`).join(", ")}.</p>`;
+  if(ns[1])h+=`<h3>Luyện nói gần đây</h3>${hang("Máy nghe ra",ns[0],ns[1],"Số từ máy nghe ra khi luyện nói. Chỉ để tham khảo, máy có thể nghe nhầm.")}<p class="note">Chỉ để tham khảo, vì máy có thể nghe nhầm.</p>`;
+  const sua=x.filter(a=>a.sua),loi={};
+  sua.forEach(a=>(a.sua.loi||[]).forEach(l=>loi[l]=(loi[l]||0)+1));
+  const ds=Object.entries(loi).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(ds.length)h+=`<h3>Lỗi viết hay gặp</h3><ul>${ds.map(([l,s])=>`<li>${esc(l)}: ${s} bài</li>`).join("")}</ul>`;
+  const cuoi=sua[sua.length-1];
+  if(cuoi&&cuoi.sua.bob)h+=`<h3>Nhận xét sau bài ${cuoi.n}</h3><p>${esc(cuoi.sua.bob)}</p>`;
+  const v=[...x].reverse().find(a=>a.viet);
+  if(v)h+=`<h3>Bài viết gần nhất (bài ${v.n})</h3><blockquote lang="en">${esc(v.viet)}</blockquote>${v.sua?`<ul class="sua">${(v.sua.sua||[]).map(([s,d,vi])=>`<li><span class="bad" lang="en">${esc(s)}</span><br><span class="good" lang="en">${esc(d)}</span><br>${esc(vi)}</li>`).join("")}</ul>`:`<p class="note">Chưa sửa.</p>`}`;
+  return h+`<p class="note">Còn ${b.con} bài đã soạn sẵn.</p>`;
+};
+const tai=async()=>{
+  $("sub").textContent="Đang tải…";$("view").innerHTML="";
+  try{
+    const r=await goi("layTienDo");
+    $("sub").textContent=`Cập nhật lúc ${r.bayGio.slice(11)} ngày ${ngay(r.bayGio)}`;
+    $("view").innerHTML=r.be.map(b=>`<section>${phan(b,r.bayGio)}</section>`).join("");
+  }catch(e){
+    if(e.message==="khoa"){$("sub").textContent="Link thiếu mã hoặc mã không đúng.";return}
+    $("sub").textContent="Chưa tải được.";
+    $("view").innerHTML=`<p><button type="button" id="lai">Thử lại</button></p>`;$("lai").onclick=tai;
+  }
+};tai();
+}
+</script>
+</body>
+</html>
