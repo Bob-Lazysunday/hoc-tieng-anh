@@ -248,7 +248,7 @@ const cham=(c,a)=>{
     case "n":return{ok:a===c[4],dung:c[3][c[4]],vi:c[5],loi:c[1]};
     case "d":return{ok:co(c[2],chuan),dung:c[2][0],vi:c[3]};
     case "s":return{ok:co([c[1]],chuan),dung:c[1],vi:c[3]};
-    case "v":return{ok:co([c[1]],chuan),dung:c[1],vi:c[2]};
+    case "v":return{ok:co([c[1]],x=>day(chuan(x))),dung:c[1],vi:c[2]};
     case "t":return{ok:co(c[2],x=>day(chuan(x))),dung:c[2][0],vi:c[3],mau:true};
   }
 };
