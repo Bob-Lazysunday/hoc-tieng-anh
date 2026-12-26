@@ -63,8 +63,20 @@ textarea{min-height:140px;resize:vertical}
 .hinh4 button{padding:4px;background:var(--o);border:2px solid var(--line)}.hinh4 img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
 .hinh4 .dung,.chu4 .dung{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok);opacity:1}.hinh4 .sai,.chu4 .sai{border-color:var(--red);opacity:1}
 .chu4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+/* Flashcard trong bài: lưới thẻ chạm để lật, rồi trò nhìn hình chọn từ. */
+.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:12px;margin:14px 0}
+.luoi button{display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--pick);color:var(--ink);border:1px solid var(--line);text-align:center}
+.luoi img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.luoi .chu{display:flex;flex-direction:column;justify-content:center;flex:1;width:100%;padding:10px 8px 12px;min-height:92px}
+.luoi b{font-size:19px;font-weight:800;line-height:1.25}.luoi small{font-size:14px;font-weight:400;color:var(--dim)}
+.luoi .mo{border-color:var(--blue)}.luoi .mo .chu{animation:hien .25s ease-out}
+.do{background:var(--pick);border-radius:8px;padding:16px;margin-top:12px}.do .tien{margin:0 0 14px}.do .tien .t{background:var(--line)}
+.do .than{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:center}.do .than.tron{grid-template-columns:1fr}
+.do img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.do .vi{font-size:20px;font-weight:800;margin:0}
+.do .dung{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok);opacity:1}.do .sai{border-color:var(--red);opacity:1}
+@media(max-width:560px){.do .than{grid-template-columns:1fr}.do img{max-width:180px;margin:auto}}
 details{margin-top:36px}summary{font-weight:600;font-size:18px;min-height:44px;cursor:pointer}
-@media(prefers-reduced-motion:reduce){.sau{animation:none}}
+@media(prefers-reduced-motion:reduce){.sau,.luoi .mo .chu{animation:none}}
 </style>
 </head>
 <body data-trang="hoc">
@@ -102,7 +114,44 @@ const tuMoi=ds=>ds.map(([w,vi,ex,l],i)=>{
   return `<div class="tu${h.h?"":" tron"}">${h.h?`<img src="${h.h}" alt="">`:""}<div><p class="w" lang="en">${esc(w)}</p>${phu?`<p class="note">${phu}</p>`:""}<p class="n">${esc(vi)}</p><p lang="en">${esc(ex)}</p>${loa("t"+i)}</div></div>`}).join("");
 const giaiLoai=ds=>{const l=Object.keys(LOAI).filter(k=>ds.some(t=>t[3]===k));return l.length?`<details class="lt"><summary>Loại từ nghĩa là gì?</summary><ul class="y">${l.map(k=>`<li><b>${loai(k)}</b>: ${LOAI[k][1]}. Ví dụ: <span lang="en">${esc(ds.find(t=>t[3]===k)[0])}</span>.</li>`).join("")}</ul></details>`:""};
 const lyThuyet=b=>`<h2>Hôm nay học</h2><p>${esc(b.muc)}</p>${b.giai.map(([h,t,vd],i)=>{const g=b.hg&&b.hg[i]&&hinh[b.hg[i]];return `<h3>${esc(h)}</h3><p>${esc(t)}</p>${g?`<img class="gh" src="${g}" alt="Hình minh họa: ${esc(h)}">`:""}<ul class="vd">${vd.map(([en,vi])=>`<li><b lang="en">${esc(en)}</b><br>${esc(vi)}</li>`).join("")}</ul>`}).join("")}
-<h2>Từ mới</h2><p class="note">Bấm Nghe, đọc to theo 2 lần mỗi từ. Ngày mai các từ này sẽ có trong thẻ ôn.</p>${tuMoi(b.tu)}${giaiLoai(b.tu)}`;
+<h2>Từ mới</h2><p class="note">Bấm Nghe, đọc to theo 2 lần mỗi từ, rồi luyện bằng flashcard ngay bên dưới. Ngày mai các từ này sẽ có trong thẻ ôn.</p>${tuMoi(b.tu)}${giaiLoai(b.tu)}
+<h2>Flashcard</h2><p>Nhìn thẻ, nói to từ tiếng Anh, rồi chạm vào thẻ để lật và nghe.</p><div class="luoi" id="luoi"></div><p class="nut"><button type="button" class="alt" id="latHet"></button></p>
+<h3>Chọn từ đúng</h3><p class="note">Chơi lại bao nhiêu lần cũng được, phần này không tính điểm.</p><div class="do" id="do"></div>`;
+
+// Gọi sau khi lyThuyet đã nằm trong trang. Không lưu gì: chỉ để luyện tại chỗ.
+const theBai=ds=>{
+  const am1=i=>phatAm(am["w"+i]?"w"+i:"t"+i),anh=i=>(hinh["t"+i]||{}).h,luoi=$("luoi"),o=$("do");
+  let mo=new Set();
+  const mat=i=>{const [w,vi]=ds[i],ipa=tachIpa((hinh["t"+i]||{}).ipa)[0];return `${anh(i)?`<img src="${anh(i)}" alt="">`:""}<span class="chu">${mo.has(i)?`<b lang="en">${esc(w)}</b>${ipa?`<small lang="en">${esc(ipa)}</small>`:""}<small>${esc(vi)}</small>`:`<b>${esc(vi)}</b><small>Chạm để lật</small>`}</span>`};
+  const veThe=i=>{const b=luoi.children[i];b.innerHTML=mat(i);b.classList.toggle("mo",mo.has(i));$("latHet").textContent=mo.size===ds.length?"Úp hết thẻ, học lại":"Lật hết thẻ"};
+  luoi.innerHTML=ds.map((_,i)=>`<button type="button" data-the-bai="${i}"></button>`).join("");ds.forEach((_,i)=>veThe(i));
+  luoi.onclick=e=>{const b=e.target.closest("[data-the-bai]");if(!b)return;const i=+b.dataset.theBai;if(mo.has(i))mo.delete(i);else{mo.add(i);am1(i)}veThe(i)};
+  $("latHet").onclick=()=>{mo=mo.size===ds.length?new Set():new Set(ds.keys());ds.forEach((_,i)=>veThe(i))};
+
+  const tat=[...ds.keys()];let hang=[],dung=0,sai=[],cuoi=-1;
+  const tien=k=>`<div class="tien"><div class="t"><i style="width:${k/ds.length*100}%"></i></div><span class="note">${k}/${ds.length}</span></div>`;
+  const choi=()=>{hang=tron(tat);if(hang[0]===cuoi)hang.push(hang.shift());dung=0;sai=[];cauHoi()};
+  const cauHoi=()=>{
+    const i=hang.shift();cuoi=i;
+    // Không đưa vào lựa chọn một từ khác có cùng nghĩa.
+    const chon=tron([i,...tron(tat.filter(x=>ds[x][1]!==ds[i][1])).slice(0,3)]);
+    o.innerHTML=`${tien(ds.length-hang.length-1)}<div class="than${anh(i)?"":" tron"}">${anh(i)?`<img src="${anh(i)}" alt="">`:""}<div><p class="vi">${esc(ds[i][1])}</p><p class="note">Từ này tiếng Anh là gì?</p><div class="chu4">${chon.map(x=>`<button type="button" class="alt" lang="en" data-do="${x}">${esc(ds[x][0])}</button>`).join("")}</div><div class="ra" role="status"></div></div></div>`;
+    o.onclick=e=>{
+      const b=e.target.closest("[data-do]");if(!b||b.disabled)return;
+      const x=+b.dataset.do,ok=x===i;if(ok)dung++;else{sai.push(i);b.classList.add("sai")}
+      o.querySelectorAll("[data-do]").forEach(y=>{y.disabled=true;if(+y.dataset.do===i)y.classList.add("dung")});
+      o.querySelector(".tien").outerHTML=tien(ds.length-hang.length);am1(i);
+      o.querySelector(".ra").innerHTML=`<p>${ok?`<span class="good">Đúng.</span>`:`<span class="bad">Chưa đúng.</span> ${esc(ds[x][0])} là ${esc(ds[x][1])}.`} <b lang="en">${esc(ds[i][0])}</b> là ${esc(ds[i][1])}.</p><button type="button" class="ke">${hang.length?"Từ tiếp theo":"Xem kết quả"}</button>`;
+      const k=o.querySelector(".ke");k.onclick=hang.length?cauHoi:ketThuc;k.focus({preventScroll:true});
+    };
+  };
+  const ketThuc=()=>{
+    o.onclick=null;
+    o.innerHTML=`${tien(ds.length)}<p class="vi">${sai.length?`Đúng ${dung}/${ds.length} từ`:"Đúng hết rồi, giỏi lắm!"}</p>${sai.length?`<p>Em xem lại các từ này nhé:</p><ul class="y">${sai.map(i=>`<li><b lang="en">${esc(ds[i][0])}</b>: ${esc(ds[i][1])}</li>`).join("")}</ul>`:""}<p><button type="button" class="ke">Chơi lại</button></p>`;
+    const k=o.querySelector(".ke");k.onclick=choi;k.focus({preventScroll:true});
+  };
+  choi();
+};
 
 // c là câu đã che đáp án. Dùng chung cho bài học và phần ôn.
 const cau=(c,i,so)=>{
@@ -165,6 +214,7 @@ ${bai.phut>=20?`<p class="note">Hết phần 1. Em có thể nghỉ một chút 
 <h2>Viết</h2><p class="q">${esc(bai.viet)}</p><p class="note">${esc(bai.goi)} Tự viết, không dùng Google Dịch hay AI. Sai cũng không sao, bài này sẽ được sửa.</p>
 <textarea id="viet" aria-label="Bài viết của em" autocorrect="off" spellcheck="false"></textarea>
 <p><button type="button" id="nop">Nộp bài của ${esc(ten())}</button></p>`;
+  theBai(bai.tu);
   bai.ex.forEach((c,i)=>{
     const v=st.a[i];
     if(c[0]==="s")return veChu(i);
@@ -219,6 +269,7 @@ ${r.tiep?`<div class="moi gan"><h2>Em có muốn làm tiếp bài ngày ${r.tiep
 <h2>Bài viết</h2>${r.viet?`<blockquote lang="en">${esc(r.viet)}</blockquote>`:`<p class="note">Em chưa viết phần này.</p>`}
 ${s?`${s.nhan?`<p>${esc(s.nhan)}</p>`:""}${dsSua(s.sua||[])}`:r.viet?`<p class="note">Bài viết chưa được sửa. Khi có bài sửa, em sẽ thấy ở đây.</p>`:""}
 <h2>Từng câu</h2>${cacCau(bai)}${lyThuyet(bai).replace("Hôm nay học","Xem lại bài học")}`;
+  theBai(bai.tu);
   bai.ex.forEach((c,i)=>{
     const k=r.kq[i],v=r.a[i];if(!k)return;
     const x=$("x"+i);
