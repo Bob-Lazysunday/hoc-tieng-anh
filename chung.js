@@ -23,7 +23,24 @@ const goi=async(ham,...ts)=>{
 
 // ---------- Tiếng ----------
 const player=new Audio();
-const phat=async src=>{if(!src)return true;player.src=src;try{await player.play();return true}catch(e){return e.name==="AbortError"}};
+// iPhone: sau khi dung micro, tieng co the phat rat nho. Bao ro luc nao phat, luc nao thu.
+const phien=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+// Safari phat file tam on dinh hon chuoi data:.
+const TAM=new Map();
+const tepAm=src=>{
+  if(!src.startsWith("data:"))return src;
+  if(!TAM.has(src)){try{const [d,b]=src.split(","),s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);TAM.set(src,URL.createObjectURL(new Blob([a],{type:d.slice(5).split(";")[0]})))}catch{return src}}
+  return TAM.get(src);
+};
+const phat=async src=>{
+  if(!src)return true;
+  phien("playback");
+  for(const u of [tepAm(src),src]){
+    player.src=u;
+    try{await player.play();return true}catch(e){if(e.name==="AbortError")return true}
+  }
+  return false;
+};
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const COGHI=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
@@ -47,13 +64,13 @@ const nhanGiong=()=>new Promise(ok=>{
   r.onend=het;
   dungNghe=()=>{try{r.stop()}catch{}};
   const hen=setTimeout(()=>{dungNghe&&dungNghe();setTimeout(()=>{try{r.abort()}catch{}het()},1500)},9000);
-  try{player.pause();r.start()}catch{het()}
+  try{player.pause();phien("play-and-record");r.start()}catch{het()}
 });
 
 // Thu giọng để nghe lại. Bản thu chỉ nằm trong bộ nhớ của trang, đóng trang là mất.
 let may=null;
 const batThu=async(xong,toi=12000)=>{
-  player.pause();
+  player.pause();phien("play-and-record");
   const luong=await navigator.mediaDevices.getUserMedia({audio:true}),m=new MediaRecorder(luong),manh=[];
   m.ondataavailable=e=>{if(e.data.size)manh.push(e.data)};
   const hen=setTimeout(()=>dungThu(),toi);

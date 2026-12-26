@@ -24,6 +24,7 @@
 .tu img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .tu p{margin:2px 0}.tu .w{font-size:clamp(22px,5.5vw,28px);font-weight:800;line-height:1.2;margin:0}
 .tu .n{font-size:18px;font-weight:600}.tu button{margin-top:10px}
+button.dang{border-color:var(--blue);background:var(--dau)}
 .lt{margin-top:16px}.lt ul{margin:0}
 .gh{display:block;width:100%;max-width:460px;height:auto;border-radius:8px;margin:12px 0}
 .ex{padding:20px 0;border-bottom:1px solid var(--line)}
@@ -95,8 +96,28 @@ const dau=(h,sub)=>{document.body.classList.remove("on");$("h").textContent=h;$(
 let am={},hinh={},bai=null,ma_=null,n=0,st=null,ban=false,nay=null;
 
 const loa=(k,chu="Nghe",lop="alt")=>am[k]?`<button type="button" class="${lop}" data-am="${esc(k)}">${chu}</button>`:"";
-const phatAm=async k=>{if(!await phat(am[k]))$("msg").textContent="Không phát được tiếng. Em mở link bằng Chrome hoặc Safari nhé."};
-$("view").addEventListener("click",e=>{const b=e.target.closest("[data-am]");if(b)phatAm(b.dataset.am)});
+// Nút đang phát đổi chữ để em biết máy đã nhận; lỗi hiện ngay dưới nút vừa bấm.
+let nutPhat=null,boPhatLai=false;
+const thoiPhat=()=>{if(nutPhat){nutPhat.textContent=nutPhat.dataset.chu;nutPhat.classList.remove("dang");nutPhat=null}};
+player.addEventListener("ended",thoiPhat);player.addEventListener("pause",thoiPhat);
+const LOIAM="Không phát được tiếng. Em kiểm tra âm lượng rồi bấm lại. Vẫn không được thì tải lại trang, hoặc mở link bằng Chrome hay Safari. Câu đã làm vẫn được nhớ.";
+const phatAm=async(k,b,o)=>{
+  // Đang thu hoặc đang nghe em nói thì dừng trước, để tiếng mẫu không bị nhỏ hay bị đè.
+  if(may){boPhatLai=true;dungThu()}
+  dungNghe&&dungNghe();
+  thoiPhat();document.querySelectorAll(".loiam").forEach(x=>x.remove());
+  if(b){nutPhat=b;b.dataset.chu||=b.textContent;b.textContent="Đang phát…";b.classList.add("dang")}
+  const ok=await phat(am[k]),nay=player.src;
+  const bao=()=>{
+    if(b&&nutPhat===b)thoiPhat();
+    const c=b?b.closest("p,.nut")||b:o;if(!c||!c.isConnected){$("msg").textContent=LOIAM;return}
+    const p=document.createElement("p");p.className="bad loiam";p.setAttribute("role","status");p.textContent=LOIAM;c.after(p);
+  };
+  if(!ok)return bao();
+  // Có máy nhận lệnh phát nhưng tiếng không chạy.
+  setTimeout(()=>{if(player.src===nay&&!player.paused&&player.currentTime===0){player.pause();bao()}},4000);
+};
+$("view").addEventListener("click",e=>{const b=e.target.closest("[data-am]");if(b)phatAm(b.dataset.am,b)});
 
 const ten=()=>(DS.find(d=>d.id===MA)||{}).ten||"";
 const KEY=()=>`en-${MA}-${n}`;
@@ -120,12 +141,12 @@ const lyThuyet=b=>`<h2>Hôm nay học</h2><p>${esc(b.muc)}</p>${b.giai.map(([h,t
 
 // Gọi sau khi lyThuyet đã nằm trong trang. Không lưu gì: chỉ để luyện tại chỗ.
 const theBai=ds=>{
-  const am1=i=>phatAm(am["w"+i]?"w"+i:"t"+i),anh=i=>(hinh["t"+i]||{}).h,luoi=$("luoi"),o=$("do");
+  const am1=(i,c)=>phatAm(am["w"+i]?"w"+i:"t"+i,null,c),anh=i=>(hinh["t"+i]||{}).h,luoi=$("luoi"),o=$("do");
   let mo=new Set();
   const mat=i=>{const [w,vi]=ds[i],ipa=tachIpa((hinh["t"+i]||{}).ipa)[0];return `${anh(i)?`<img src="${anh(i)}" alt="">`:""}<span class="chu">${mo.has(i)?`<b lang="en">${esc(w)}</b>${ipa?`<small lang="en">${esc(ipa)}</small>`:""}<small>${esc(vi)}</small>`:`<b>${esc(vi)}</b><small>Chạm để lật</small>`}</span>`};
   const veThe=i=>{const b=luoi.children[i];b.innerHTML=mat(i);b.classList.toggle("mo",mo.has(i));$("latHet").textContent=mo.size===ds.length?"Úp hết thẻ, học lại":"Lật hết thẻ"};
   luoi.innerHTML=ds.map((_,i)=>`<button type="button" data-the-bai="${i}"></button>`).join("");ds.forEach((_,i)=>veThe(i));
-  luoi.onclick=e=>{const b=e.target.closest("[data-the-bai]");if(!b)return;const i=+b.dataset.theBai;if(mo.has(i))mo.delete(i);else{mo.add(i);am1(i)}veThe(i)};
+  luoi.onclick=e=>{const b=e.target.closest("[data-the-bai]");if(!b)return;const i=+b.dataset.theBai;if(mo.has(i))mo.delete(i);else{mo.add(i);am1(i,luoi)}veThe(i)};
   $("latHet").onclick=()=>{mo=mo.size===ds.length?new Set():new Set(ds.keys());ds.forEach((_,i)=>veThe(i))};
 
   const tat=[...ds.keys()];let hang=[],dung=0,sai=[],cuoi=-1;
@@ -140,7 +161,7 @@ const theBai=ds=>{
       const b=e.target.closest("[data-do]");if(!b||b.disabled)return;
       const x=+b.dataset.do,ok=x===i;if(ok)dung++;else{sai.push(i);b.classList.add("sai")}
       o.querySelectorAll("[data-do]").forEach(y=>{y.disabled=true;if(+y.dataset.do===i)y.classList.add("dung")});
-      o.querySelector(".tien").outerHTML=tien(ds.length-hang.length);am1(i);
+      o.querySelector(".tien").outerHTML=tien(ds.length-hang.length);am1(i,o);
       o.querySelector(".ra").innerHTML=`<p>${ok?`<span class="good">Đúng.</span>`:`<span class="bad">Chưa đúng.</span> ${esc(ds[x][0])} là ${esc(ds[x][1])}.`} <b lang="en">${esc(ds[i][0])}</b> là ${esc(ds[i][1])}.</p><button type="button" class="ke">${hang.length?"Từ tiếp theo":"Xem kết quả"}</button>`;
       const k=o.querySelector(".ke");k.onclick=hang.length?cauHoi:ketThuc;k.focus({preventScroll:true});
     };
@@ -187,7 +208,7 @@ const bamNoi=async(e,sua)=>{
     if(dungNghe)return;
     ra.textContent="";b.disabled=true;
     try{
-      await batThu(src=>{b.textContent="2. Nói theo lại";b.classList.remove("thu");const l=o.querySelector("[data-lai]");if(src){l.dataset.src=src;l.hidden=false;phat(src)}});
+      await batThu(src=>{b.textContent="2. Nói theo lại";b.classList.remove("thu");const l=o.querySelector("[data-lai]");if(src){l.dataset.src=src;l.hidden=false;if(!boPhatLai)phat(src)}boPhatLai=false});
       b.textContent="Bấm để dừng";b.classList.add("thu");
     }catch{ra.innerHTML=`<span class="note">${LOINGHE.quyen}</span>`}
     b.disabled=false;return;
